@@ -1,0 +1,81 @@
+//---------------------------------------------------------------------------
+
+#pragma hdrstop
+
+#include "Oscillator.h"
+//---------------------------------------------------------------------------
+#pragma package(smart_init)
+
+#include <vector>
+#include <cmath>
+
+Oscillator {
+private:
+    float sampleRate = 44100.0f;
+    float phase = 0.0f;
+    float frequency = 440.0f;
+    WaveformType waveType = WaveformType::Sine;
+
+public:
+    Oscillator(float sr = 44100.0f) : sampleRate(sr) {}
+
+    void setFrequency(float freq) { frequency = freq; }
+    void setWaveform(WaveformType type) { waveType = type; }
+
+    // Genereert 1 losse sample
+    float getNextSample() {
+        float sample = 0.0f;
+
+        switch (waveType) {
+            case WaveformType::Sine:
+                sample = std::sin(phase);
+                break;
+            case WaveformType::Sawtooth:
+                sample = (2.0f * phase / (2.0f * 3.14159265f)) - 1.0f;
+                break;
+            case WaveformType::Square:
+                sample = (phase < 3.14159265f) ? 1.0f : -1.0f;
+                break;
+            case WaveformType::Triangle:
+                sample = 1.0f - 2.0f * std::abs((phase / 3.14159265f) - 1.0f);
+                break;
+        }
+
+        // Fase verhogen voor het volgende sample
+        phase += (2.0f * 3.14159265f * frequency) / sampleRate;
+        if (phase >= 2.0f * 3.14159265f) {
+            phase -= 2.0f * 3.14159265f;
+        }
+
+        return sample;
+    }
+
+    // AFTAPPUT (SCOPE TAP):
+    // Genereert exact 1 volledige cyclus (periode) van de golfvorm voor je SVG Oscilloscope.
+    // Dit zorgt ervoor dat je SVG-golf mooi stilstaat en niet 'trilt' of verspringt!
+    std::vector<float> generateScopeBuffer(size_t pointCount) {
+        std::vector<float> points(pointCount);
+        float tempPhase = 0.0f;
+        float phaseStep = (2.0f * 3.14159265f) / static_cast<float>(pointCount);
+
+        for (size_t i = 0; i < pointCount; ++i) {
+            switch (waveType) {
+                case WaveformType::Sine:
+                    points[i] = std::sin(tempPhase);
+                    break;
+                case WaveformType::Sawtooth:
+                    points[i] = (2.0f * tempPhase / (2.0f * 3.14159265f)) - 1.0f;
+                    break;
+                case WaveformType::Square:
+                    points[i] = (tempPhase < 3.14159265f) ? 1.0f : -1.0f;
+                    break;
+                case WaveformType::Triangle:
+                    points[i] = 1.0f - 2.0f * std::abs((tempPhase / 3.14159265f) - 1.0f);
+                    break;
+            }
+            tempPhase += phaseStep;
+        }
+
+        return points;
+    }
+};
